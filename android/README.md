@@ -1,6 +1,6 @@
 # Calm Combo: Android
 
-A portrait, one-board version of the Neo Geo CD game, made for phones and tablets.
+A one-board version of the Neo Geo CD game, made for phones, tablets and handhelds. It plays tall (portrait) or wide (landscape, e.g. Retroid Pocket 5): wide screens get the score on the left and the puzzle notes on the right of the board.
 
 ## Install
 

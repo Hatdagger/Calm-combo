@@ -70,9 +70,9 @@ public class GameView extends View implements Choreographer.FrameCallback {
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         if (w <= 0 || h <= 0) return;
+        wideHint = w > h;
         scale = pickScale(w, h);
-        int lw = Math.max(160, Math.min(400, w / scale));
-        int lh = Math.max(280, Math.min(720, h / scale));
+        int lw = clampW(w, w / scale), lh = clampH(w, h, h / scale);
         bmp = Bitmap.createBitmap(lw, lh, Bitmap.Config.ARGB_8888);
         nativeResize(lw, lh);
         int dw = lw * scale, dh = lh * scale;
@@ -87,19 +87,21 @@ public class GameView extends View implements Choreographer.FrameCallback {
      */
     private int pickScale(int w, int h) {
         int best = nativePickScale(w, h);
-        if (nativeBarFits(clampW(w / best), clampH(h / best))) return best;
+        if (nativeBarFits(clampW(w, w / best), clampH(w, h, h / best))) return best;
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
         float dpi = dm.xdpi > 100 && dm.xdpi < 1000 ? dm.xdpi : dm.densityDpi;
         for (int s = best - 1; s >= 1; s--) {
             if (16f * s / dpi * 25.4f < 5.5f) break;
-            if (w / s > 400 || h / s > 720) break;
-            if (nativeBarFits(clampW(w / s), clampH(h / s))) return s;
+            if (w / s > (w > h ? 640 : 400) || h / s > 720) break;
+            if (nativeBarFits(clampW(w, w / s), clampH(w, h, h / s))) return s;
         }
         return best;
     }
 
-    private static int clampW(int lw) { return Math.max(160, Math.min(400, lw)); }
-    private static int clampH(int lh) { return Math.max(280, Math.min(720, lh)); }
+    /* wide screens (Retroid Pocket, tablets on their side) use the side-by-side layout */
+    private static int clampW(int w, int lw) { return Math.max(160, Math.min(wideHint ? 640 : 400, lw)); }
+    private static int clampH(int w, int h, int lh) { return w > h ? Math.max(200, Math.min(400, lh)) : Math.max(280, Math.min(720, lh)); }
+    private static boolean wideHint;
 
     void start() {
         if (running) return;

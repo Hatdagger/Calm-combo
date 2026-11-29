@@ -121,6 +121,24 @@ static void extend_up(int y)
     }
 }
 
+/*
+ * Screens wider than the 320 px pictures (wide layouts): carry the outer
+ * columns of rows y0..y1 out to the edges, the way extend_up carries the sky.
+ */
+static void extend_sides(int y0, int y1)
+{
+    int cam = (320 - FW) / 2, xl = -cam, xr = -cam + 319, y;
+    if (cam >= 0) return;
+    if (y0 < 0) y0 = 0;
+    if (y1 > FH) y1 = FH;
+    for (y = y0; y < y1; y++) {
+        uint32_t *d = fb + (size_t)y * FSTRIDE, l = d[xl], r = d[xr];
+        int i;
+        for (i = 0; i < xl; i++) d[i] = l;
+        for (i = xr + 1; i < FW; i++) d[i] = r;
+    }
+}
+
 /* sun or moon on its arc across the screen; t 0..511 from rising to setting */
 static void arc(int t, int ytop, int yhor, int *x, int *y)
 {
@@ -145,11 +163,13 @@ static void lake(long frames, int u)
     int yb = FH - 224, cam = (320 - FW) / 2, k, t = (int)(frames >> 3);
     layer("lake/sky", 0, 0, -cam, yb);
     extend_up(yb);
+    extend_sides(0, FH);
     sun_moon(u, 14, yb + 112);
     /* 1 and 2.6 pixels per second */
     layer_wrap("lake/ridge_mid", 0, (int)((frames / 60) & 511) + cam, yb + 88);
     layer_wrap("lake/ridge_near", 0, (int)((frames * 26 / 600) & 511) + cam, yb + 104);
     layer("lake/water", (int)((frames / 6) & 15), 320, -cam, yb + 160);
+    extend_sides(yb + 160, FH);
     if (night_n > 200)
         for (k = 0; k < N_FLIES; k++)
             glow("lake/firefly", (int)(((frames / 5) + k * 3) & 7), 16,
@@ -162,11 +182,13 @@ static void beach(long frames, int u)
     int yb = FH - 224, cam = (320 - FW) / 2, yhor = yb + 88;
     layer("beach/sky_sea", 0, 0, -cam, yb);
     extend_up(yb);
+    extend_sides(0, FH);
     sun_moon(u, 12, yhor);
     if (sun_y < yhor - 6) glow("beach/glitter", (int)((frames >> 2) & 7), 64, sun_x - 16, yb + 120);
     layer("beach/shore", 0, 0, -cam, yb + 176);
     layer("beach/wave", (int)((frames >> 3) & 3), 320, -cam,
           yb + 176 + ((127 + sin256((int)(((frames % 540) * 256L) / 540))) * 14) / 254);
+    extend_sides(yb + 176, FH);
     layer("beach/palm", (int)((frames >> 3) & 15), 80, FW - 70, yb + 32);
     layer("beach/umbrella", (int)((frames >> 2) & 7), 160, -56, 0);
 }
@@ -198,6 +220,7 @@ static void window_scene(long frames, int u)
     fill(0, 0, FW, FH, scene_px(PX(0x5c, 0x61, 0x70), 0, 0));
     sun_moon(u, 14, yb + 112);
     layer("window/city", 0, 0, -cam, yb + 64);
+    { const Img *c = img("window/city"); if (c) extend_sides(yb + 64, yb + 64 + c->h); }
     for (y = (int)((frames * 3) & 63) - 64; y < FH; y += 64) layer_wrap("window/rain", 64, 0, y);
     for (k = 0; k < N_DROPS; k++) {
         if (!drop_x[k] || drop_x[k] > FW - 16) drop_x[k] = DX[k] * FW / 180;

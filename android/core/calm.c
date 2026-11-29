@@ -74,6 +74,8 @@ static int   save_due;
 
 /* layout, worked out on resize */
 static int W = 180, H = 320, BX, BY, HUD_Y, MSG_Y, INFO_Y, BTN_Y, MEDIA_Y, media_room, media_room_light;
+/* wide screens (handhelds, tablets on their side): HUD on the left, notes on the right */
+static int wide, HUD_X, HUD_W = BOARD_W, BCX, RCX, MENU_X, RETRY_X, RETRY_Y;
 
 /* input */
 static int key_down[CK_COUNT], key_hold[CK_COUNT], key_edge[CK_COUNT], key_rep[CK_COUNT];
@@ -816,11 +818,39 @@ static const char *TOUCH_LESSON1[PZ_LINES] = {
     "TOUCH A TILE AND", "DRAG IT TO SLIDE", "ITS ROW OR COLUMN.", "LINE UP 3 OF A", "KIND, THEN", "LET GO."
 };
 
+/* wide: each label over its number, in the narrow left column */
+static void hud_pair(int y, int lp, const char *l, int vp, const char *v)
+{
+    text(HUD_X, y, lp, l);
+    if (v) text_r(HUD_X + HUD_W, y + 10, vp, v);
+}
+
+static void draw_hud_wide(void)
+{
+    char n[12], m[12];
+    int y = HUD_Y;
+    plate(HUD_X - 4, y - 4, HUD_W + 8, 3 * 24 + 4);
+    if (mode == MODE_SCORE) {
+        num(n, b.score, 7); hud_pair(y, T_P1, "SCORE", T_TEXT, n);
+        num(n, b.moves < 0 ? 0 : b.moves, 2); hud_pair(y + 24, T_TEXT, "MOVES", b.moves <= 3 ? T_BAD : T_GOOD, n);
+        num(n, hs_score[0] > b.score ? hs_score[0] : b.score, 7); hud_pair(y + 48, T_DIM, "BEST", T_DIM, n);
+        return;
+    }
+    if (mode == MODE_TUTOR) { m[0] = (char)('1' + pz_idx); strcpy(m + 1, "/4"); hud_pair(y, T_P1, "LESSON", T_TEXT, m); }
+    else { num(m, pz_idx + 1, 2); strcat(m, "/"); num(m + 3, CC_NUM_PUZZLES, 2); hud_pair(y, T_P1, "PUZZLE", T_TEXT, m); }
+    num(n, pz_left, 2); hud_pair(y + 24, T_TEXT, "MOVES", pz_left <= 1 ? T_BAD : T_GOOD, n);
+    if (cur_puzzle()->goal == PZ_STONES) {
+        int st = cc_count_stones(&b);
+        num(n, st, 2); hud_pair(y + 48, T_STONE, "STONES", st ? T_TEXT : T_GOOD, n);
+    }
+}
+
 static void draw_hud(void)
 {
     char n[12];
-    int x = BX, rx = BX + BOARD_W, y = HUD_Y;
-    plate(x - 4, y - 4, BOARD_W + 8, 40);
+    int x = HUD_X, rx = HUD_X + HUD_W, y = HUD_Y;
+    if (wide) { draw_hud_wide(); return; }
+    plate(x - 4, y - 4, HUD_W + 8, 40);
     if (mode == MODE_SCORE) {
         text(x, y, T_P1, "SCORE");
         num(n, b.score, 7); text_r(rx, y, T_TEXT, n);
@@ -851,7 +881,7 @@ static void draw_hud(void)
 static void draw_info(void)
 {
     const cc_puzzle *pz = cur_puzzle();
-    int k, y = INFO_Y, cx = W / 2;
+    int k, y = INFO_Y, cx = RCX;
     char line[24];
     if (mode == MODE_SCORE || state == ST_NAME) return;
     plate(cx - 76, y - 4, 152, PZ_LINES * 10 + 6);
@@ -888,15 +918,15 @@ static void draw_status(void)
     case ST_FAILED: a = "TRY AGAIN!"; pa = T_BAD; bl = touch_mode ? "TAP TO RETRY" : "A: RETRY"; break;
     default: break;
     }
-    if (msg_t) text_c(W / 2, MSG_Y, msg_pal, msg);
+    if (msg_t) text_c(RCX, MSG_Y, msg_pal, msg);
     if (!a) return;
-    text_c(W / 2, MSG_Y + 12, pa, a);
-    if (ready) text_c(W / 2, MSG_Y + 24, T_TEXT, bl);
+    text_c(RCX, MSG_Y + 12, pa, a);
+    if (ready) text_c(RCX, MSG_Y + 24, T_TEXT, bl);
 }
 
 static void draw_name_entry(void)
 {
-    int k, cx = W / 2, y = BY + 30;
+    int k, cx = BCX, y = BY + 30;
     char one[2];
     plate(BX - 4, BY - 4, BOARD_W + 8, BOARD_H + 8);
     text_c(cx, BY + 6, T_GOOD, "NEW HIGH SCORE!");
@@ -921,14 +951,14 @@ static void draw_game(void)
     if (state == ST_NAME) draw_name_entry(); else draw_board();
     draw_status();
     draw_info();
-    button(8, BTN_Y, 56, "MENU", T_TEXT, B_MENU);
-    if (mode != MODE_SCORE || state == ST_OVER) button(W - 64, BTN_Y, 56, "RETRY", T_TEXT, B_RETRY);
+    button(MENU_X, BTN_Y, 56, "MENU", T_TEXT, B_MENU);
+    if (mode != MODE_SCORE || state == ST_OVER) button(RETRY_X, RETRY_Y, 56, "RETRY", T_TEXT, B_RETRY);
 }
 
 static void draw_title(void)
 {
     static const char *ITEM[MENU_N] = { "SCORE ATTACK", "PUZZLE", "HOW TO PLAY", "HIGH SCORES" };
-    int k, cx = W / 2, y0 = H * 2 / 5, ly = y0 - 66 > 26 ? y0 - 66 : 26;
+    int k, cx = W / 2, y0 = wide ? 82 : H * 2 / 5, ly = wide ? 22 : y0 - 66 > 26 ? y0 - 66 : 26;
     char n[12];
     if (im_logo) blit(im_logo, 0, 0, 0, im_logo->w, im_logo->h, cx - im_logo->w / 2, ly, B_PLAIN);
     text_c(cx, ly + 38, T_TEXT, "SLIDE  MATCH  UNWIND");
@@ -951,6 +981,14 @@ static void draw_title(void)
         }
     }
     num(n, hs_score[0], 7);
+    if (wide) {
+        /* best score in the left column, the prompt under the menu */
+        int bx = (W / 2 - 72) / 2;
+        text_c(bx, y0 + 22, T_DIM, "BEST");
+        text_c(bx, y0 + 34, T_TEXT, n);
+        if ((frames >> 5) & 1) text_c(cx, y0 + MENU_N * 22 + 8, T_GOOD, touch_mode ? "TAP A MODE TO PLAY" : "A: START");
+        return;
+    }
     text_c(cx, y0 + MENU_N * 22 + 14, T_DIM, "BEST");
     text_c(cx, y0 + MENU_N * 22 + 26, T_TEXT, n);
     if ((frames >> 5) & 1) text_c(cx, H - 22, T_GOOD, touch_mode ? "TAP A MODE TO PLAY" : "A: START");
@@ -1028,7 +1066,7 @@ static void draw_media_compact(void)
 
 static void draw_media(void)
 {
-    int x = W / 2 - MEDIA_W / 2, y = MEDIA_Y, cx = W / 2, iy = y + 25, tx = x + 6, inner = MEDIA_W - 12;
+    int x = RCX - MEDIA_W / 2, y = MEDIA_Y, cx = RCX, iy = y + 25, tx = x + 6, inner = MEDIA_W - 12;
     int playing = media_flags & CM_PLAYING, pal, tw, k;
     const char *s;
     if (!media_on) return;
@@ -1086,7 +1124,13 @@ void calm_render(uint32_t *px, int stride_px)
 
 int calm_pick_scale(int sw, int sh)
 {
-    int s = sw / 180, s2 = sh / 300;
+    int s, s2;
+    if (sw > sh) {                 /* wide: at least 384 x 200 logical */
+        s = sw / 384; s2 = sh / 200;
+        if (s2 < s) s = s2;
+        return s < 1 ? 1 : s;
+    }
+    s = sw / 180; s2 = sh / 300;
     if (s2 < s) s = s2;
     return s < 1 ? 1 : s;
 }
@@ -1094,17 +1138,42 @@ int calm_pick_scale(int sw, int sh)
 void calm_resize(int w, int h)
 {
     int extra;
+    wide = w > h && w >= 368;
+    if (wide) {
+        int gap;
+        W = w > 640 ? 640 : w;
+        H = h < 200 ? 200 : h > 400 ? 400 : h;
+        /* left column 72 | board panel 144 | right column 152, gaps between */
+        gap = (W - 368) / 4;
+        HUD_X = gap + 4; HUD_W = 64;
+        BX = gap + 72 + gap + 8;
+        BY = (H - BOARD_H) / 2 + 4;
+        BCX = BX + BOARD_W / 2;
+        RCX = BX + BOARD_W + 8 + gap + 76;
+        HUD_Y = BY - 2;
+        INFO_Y = BY - 2;
+        MSG_Y = INFO_Y + PZ_LINES * 10 + 10;
+        BTN_Y = H - 24;
+        MENU_X = HUD_X + 4; RETRY_X = HUD_X + 4; RETRY_Y = BTN_Y - 24;
+        MEDIA_Y = H - 6 - MEDIA_H;
+        media_room = MEDIA_Y >= MSG_Y + 34;
+        media_room_light = 1;
+        return;
+    }
     W = w < 160 ? 160 : w > 400 ? 400 : w;
     H = h < 280 ? 280 : h > 720 ? 720 : h;
+    HUD_W = BOARD_W;
     extra = (H - 320) / 3;
     if (extra < 0) extra = 0;
     if (extra > 60) extra = 60;
     BX = (W - BOARD_W) / 2;
     BY = 72 + extra;
+    HUD_X = BX; BCX = RCX = W / 2;
+    MENU_X = 8; RETRY_X = W - 64;
     HUD_Y = BY - 46;
     MSG_Y = BY + BOARD_H + 8;
     INFO_Y = MSG_Y + 40;
-    BTN_Y = H - 24;
+    BTN_Y = H - 24; RETRY_Y = BTN_Y;
     if (INFO_Y + PZ_LINES * 10 > BTN_Y - 4) INFO_Y = BTN_Y - 4 - PZ_LINES * 10;
     /* the music bar sits above MENU, only where it clears the puzzle notes */
     MEDIA_Y = BTN_Y - 6 - MEDIA_H;
