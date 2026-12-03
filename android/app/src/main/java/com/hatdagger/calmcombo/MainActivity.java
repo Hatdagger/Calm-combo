@@ -320,8 +320,9 @@ public class MainActivity extends Activity implements GameView.Host {
 
     private void pushMedia() {
         if (view == null) return;
-        int flags = (extPlaying ? 1 : 0) | (access ? 2 : 0) | (ctl != null ? 4 : 0)
-                | (Build.VERSION.SDK_INT < 21 ? 8 : 0);   /* old Android: no titles, no "show titles" button */
+        /* Android 4.x (e.g. the 2012 Nexus 7): no music bar at all, so the board gets the room */
+        if (!GameView.MUSIC_BAR) return;
+        int flags = (extPlaying ? 1 : 0) | (access ? 2 : 0) | (ctl != null ? 4 : 0);
         GameView.nativeMedia(flags, mediaLine);
     }
 

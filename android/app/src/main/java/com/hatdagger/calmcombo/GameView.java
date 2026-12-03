@@ -37,6 +37,9 @@ public class GameView extends View implements Choreographer.FrameCallback {
     static native int nativePopMedia();
     static native boolean nativeBarFits(int w, int h);
 
+    /* the bar under the board for the phone's own music; Android 4.x goes without it */
+    static final boolean MUSIC_BAR = android.os.Build.VERSION.SDK_INT >= 21;
+
     static final int CT_DOWN = 0, CT_MOVE = 1, CT_UP = 2, CT_CANCEL = 3;
     static final long TICK_NS = 1_000_000_000L / 60;
 
@@ -87,6 +90,7 @@ public class GameView extends View implements Choreographer.FrameCallback {
      */
     private int pickScale(int w, int h) {
         int best = nativePickScale(w, h);
+        if (!MUSIC_BAR) return best;             /* no bar to make room for: biggest zoom */
         if (nativeBarFits(clampW(w, w / best), clampH(w, h, h / best))) return best;
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
         float dpi = dm.xdpi > 100 && dm.xdpi < 1000 ? dm.xdpi : dm.densityDpi;

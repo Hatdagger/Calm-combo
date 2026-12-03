@@ -1078,9 +1078,7 @@ static void draw_media(void)
     }
     media_outline(x, y, MEDIA_W, MEDIA_H);
 
-    if (!(media_flags & CM_TITLES) && (media_flags & CM_NOTITLES)) {
-        s = playing ? "MUSIC PLAYING" : "PHONE MUSIC"; pal = playing ? T_TEXT : T_DIM;
-    } else if (!(media_flags & CM_TITLES)) {
+    if (!(media_flags & CM_TITLES)) {
         s = "SHOW SONG TITLES"; pal = T_DIM;
         add_btn(x, y - 2, MEDIA_W, 16, B_MASK);
     } else if (!(media_flags & CM_SESSION)) {
