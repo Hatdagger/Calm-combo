@@ -6,6 +6,7 @@
  *
  * Script lines:
  *   size W H            logical screen size (default 180 360)
+ *   compact 0|1         Android 4.x layout (no music bar, board ~90% wide)
  *   wait N              N ticks (1/60 s)
  *   tap X Y             touch down and up at a logical point
  *   button LABEL        not used; tap by position instead
@@ -95,6 +96,7 @@ int main(int argc, char **argv)
         int n1, n2, n3, n4;
         if (line[0] == '#' || line[0] == '\n') continue;
         if (sscanf(line, "size %d %d", &n1, &n2) == 2) { W = n1; H = n2; calm_resize(W, H); }
+        else if (sscanf(line, "compact %d", &n1) == 1) { calm_set_compact(n1); calm_resize(W, H); }
         else if (sscanf(line, "wait %d", &n1) == 1) tick(n1);
         else if (sscanf(line, "tap %d %d", &n1, &n2) == 2) { calm_render(px, W); calm_touch(CT_DOWN, n1, n2); tick(1); calm_touch(CT_UP, n1, n2); tick(1); }
         else if (sscanf(line, "drag %d %d %d %d", &n1, &n2, &n3, &n4) == 4) {

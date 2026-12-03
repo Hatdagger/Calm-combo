@@ -23,6 +23,7 @@ public class GameView extends View implements Choreographer.FrameCallback {
     }
 
     static native int nativeInit(ByteBuffer pak, byte[] save);
+    static native void nativeSetCompact(boolean on);
     static native int nativePickScale(int w, int h);
     static native void nativeResize(int w, int h);
     static native void nativeTick(int n);
@@ -68,6 +69,8 @@ public class GameView extends View implements Choreographer.FrameCallback {
         setFocusable(true);
         setFocusableInTouchMode(true);
         setKeepScreenOn(true);
+        /* Android 4.x: no music bar, and the board fills about 90% of the width */
+        nativeSetCompact(!MUSIC_BAR);
     }
 
     @Override
@@ -103,8 +106,8 @@ public class GameView extends View implements Choreographer.FrameCallback {
     }
 
     /* wide screens (Retroid Pocket, tablets on their side) use the side-by-side layout */
-    private static int clampW(int w, int lw) { return Math.max(160, Math.min(wideHint ? 640 : 400, lw)); }
-    private static int clampH(int w, int h, int lh) { return w > h ? Math.max(200, Math.min(400, lh)) : Math.max(280, Math.min(720, lh)); }
+    private static int clampW(int w, int lw) { return Math.max(MUSIC_BAR ? 160 : 152, Math.min(wideHint ? 640 : 400, lw)); }
+    private static int clampH(int w, int h, int lh) { return w > h ? Math.max(200, Math.min(400, lh)) : Math.max(MUSIC_BAR ? 280 : 236, Math.min(720, lh)); }
     private static boolean wideHint;
 
     void start() {

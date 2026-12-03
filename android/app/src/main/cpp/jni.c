@@ -22,6 +22,9 @@ JNIEXPORT jint JNICALL FN(nativeInit)(JNIEnv *env, jclass cls, jobject pak, jbyt
     return r;
 }
 
+JNIEXPORT void JNICALL FN(nativeSetCompact)(JNIEnv *env, jclass cls, jboolean on)
+{ (void)env; (void)cls; calm_set_compact(on ? 1 : 0); }
+
 JNIEXPORT jint JNICALL FN(nativePickScale)(JNIEnv *env, jclass cls, jint w, jint h)
 { (void)env; (void)cls; return calm_pick_scale(w, h); }
 

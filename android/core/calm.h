@@ -30,6 +30,7 @@ enum {
 enum { CT_DOWN, CT_MOVE, CT_UP, CT_CANCEL };
 
 /* logical size for a screen of sw x sh real pixels: the whole-number scale */
+void calm_set_compact(int on);   /* Android 4.x: no music bar, board ~90% of the width */
 int  calm_pick_scale(int sw, int sh);
 
 /* pak: the art (made by android/tools/make_pak.py), kept alive by the caller */
