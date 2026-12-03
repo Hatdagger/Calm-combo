@@ -8,7 +8,7 @@ On your phone or tablet, open the [**Calm Combo for Android (latest)**](https://
 
 ### Old devices (Android 4.1 and up)
 
-The same APK runs on Android 4.1 Jelly Bean, e.g. the 2012 Nexus 7. Old browsers there can't open GitHub any more (it needs newer HTTPS), so download `CalmCombo.apk` on a computer and copy it over USB, or run `adb install CalmCombo.apk`. Turn on *Settings > Security > Unknown sources* first. On Android 4.x there's no music bar, and held upright the board fills about 90% of the screen's width (5x on a Nexus 7). On short screens MENU and RETRY move to the top row and the music switch becomes a small **M**. The game's own songs still pause when you play other music.
+The same APK runs on Android 4.1 Jelly Bean, e.g. the 2012 Nexus 7. Old browsers there can't open GitHub any more (it needs newer HTTPS), so download `CalmCombo.apk` on a computer and copy it over USB, or run `adb install CalmCombo.apk`. Turn on *Settings > Security > Unknown sources* first. On Android 4.x there's no music bar, and held upright the board fills about 90% of the screen's width (5x on a Nexus 7). On short screens MENU and RETRY move to the top row and the music switch becomes a small **M**. The puzzle and lesson notes under the board are left out there. The game's own songs still pause when you play other music.
 
 ## What's in it
 

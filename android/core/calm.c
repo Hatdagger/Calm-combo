@@ -893,8 +893,7 @@ static void draw_info(void)
     int k, y = INFO_Y, cx = RCX;
     char line[24];
     if (mode == MODE_SCORE || state == ST_NAME) return;
-    /* tight: the notes share their spot with the messages, which win */
-    if (tight && (msg_t || state == ST_OVER || state == ST_SOLVED || state == ST_FAILED)) return;
+    if (compact && !wide) return;               /* Android 4.x upright: nothing under the board but messages */
     plate(cx - 76, y - 4, 152, PZ_LINES * PZ_SP + 6);
     for (k = 0; k < PZ_LINES; k++, y += PZ_SP) {
         if (mode == MODE_TUTOR) {
