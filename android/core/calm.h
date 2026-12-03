@@ -51,7 +51,7 @@ int  calm_quit(void);                    /* back pressed on the title: leave */
  * play/pause, next and one line for the song.  The game only shows it and
  * reports taps; the app talks to whatever player is running.
  */
-enum { CM_PLAYING = 1, CM_TITLES = 2, CM_SESSION = 4 };     /* calm_media flags */
+enum { CM_PLAYING = 1, CM_TITLES = 2, CM_SESSION = 4, CM_NOTITLES = 8 };  /* calm_media flags; NOTITLES: Android < 5 can't show song titles */
 enum { CMA_PREV, CMA_PLAY, CMA_NEXT, CMA_ASK };             /* calm_pop_media actions */
 void calm_media(int flags, const char *title);  /* title: plain ASCII; the first call shows the bar */
 int  calm_pop_media(void);

@@ -6,6 +6,10 @@ A one-board version of the Neo Geo CD game, made for phones, tablets and handhel
 
 On your phone or tablet, open the [**Calm Combo for Android (latest)**](https://github.com/Hatdagger/calm-combo/releases/tag/android-latest) release, download `CalmCombo.apk` and open it. Android will ask you to allow installs from your browser or file manager the first time. Every push to `main` rebuilds the APK there. A new build installs over the old one and keeps your scores, because every build is signed with the same key (`app/calm-hobby.keystore`). That key is a hobby key kept in the repo on purpose; don't reuse it for anything you publish on a store.
 
+### Old devices (Android 4.1 and up)
+
+The same APK runs on Android 4.1 Jelly Bean, e.g. the 2012 Nexus 7. Old browsers there can't open GitHub any more (it needs newer HTTPS), so download `CalmCombo.apk` on a computer and copy it over USB, or run `adb install CalmCombo.apk`. Turn on *Settings > Security > Unknown sources* first. On Android 4.x the music bar can still play, pause and skip your own music, but can't show song titles (that needs Android 5).
+
 ## What's in it
 
 - **Modes:** Score Attack, Puzzle (the 12 boards), How to play (the 4 lessons) and High scores with initials. These are the Neo Geo CD's modes, built from the same rule and puzzle files (`neogeo-cd/src/board.c`, `puzzle.c`, `puzzles.h`), so a puzzle plays out exactly as on the disc.

@@ -3,6 +3,7 @@ package com.hatdagger.calmcombo;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
@@ -68,6 +69,8 @@ public class MainActivity extends Activity implements GameView.Host {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        /* "fullUser" in the manifest is Android 4.3+; older ones just follow the sensor */
+        if (Build.VERSION.SDK_INT < 18) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR);
         try {
             if (pak == null) pak = loadPak();
         } catch (IOException e) {
@@ -81,15 +84,33 @@ public class MainActivity extends Activity implements GameView.Host {
         setContentView(view);
         view.requestFocus();
 
-        pool = new SoundPool.Builder().setMaxStreams(6).setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+        pool = makePool();
         for (int k = 0; k < SFX.length; k++) {
-            try (AssetFileDescriptor fd = getAssets().openFd("sfx/" + SFX[k] + ".wav")) {
+            AssetFileDescriptor fd = null;
+            try {
+                fd = getAssets().openFd("sfx/" + SFX[k] + ".wav");
                 sfxId[k] = pool.load(fd, 1);
             } catch (IOException e) {
                 sfxId[k] = 0;
+            } finally {
+                closeQuietly(fd);
             }
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static SoundPool makePool() {
+        if (Build.VERSION.SDK_INT >= 21) {
+            return new SoundPool.Builder().setMaxStreams(6).setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+        }
+        return new SoundPool(6, AudioManager.STREAM_MUSIC, 0);   /* Android 4.x */
+    }
+
+    /* AssetFileDescriptor is only Closeable from Android 4.4, so no try-with-resources */
+    private static void closeQuietly(AssetFileDescriptor fd) {
+        if (fd == null) return;
+        try { fd.close(); } catch (IOException ignored) { }
     }
 
     private void fail(String msg) {
@@ -175,10 +196,11 @@ public class MainActivity extends Activity implements GameView.Host {
     private void loadTrack(int t) {
         if (player != null) { player.release(); player = null; }
         track = t;
-        try (AssetFileDescriptor fd = getAssets().openFd("music/track" + t + ".ogg")) {
+        AssetFileDescriptor fd = null;
+        try {
+            fd = getAssets().openFd("music/track" + t + ".ogg");
             MediaPlayer p = new MediaPlayer();
-            p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            setGameAudio(p);
             p.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
             p.setLooping(true);
             p.setVolume(0.8f, 0.8f);
@@ -187,6 +209,18 @@ public class MainActivity extends Activity implements GameView.Host {
         } catch (IOException | RuntimeException e) {
             player = null;                       /* no music file: play on in silence */
             failedTrack = t;
+        } finally {
+            closeQuietly(fd);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void setGameAudio(MediaPlayer p) {
+        if (Build.VERSION.SDK_INT >= 21) {
+            p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+        } else {
+            p.setAudioStreamType(AudioManager.STREAM_MUSIC);
         }
     }
 
@@ -243,7 +277,9 @@ public class MainActivity extends Activity implements GameView.Host {
         long now = SystemClock.uptimeMillis();
         MediaController c = null;
         boolean ok;
-        try {
+        if (Build.VERSION.SDK_INT < 21) {
+            ok = false;                          /* no media sessions before Android 5: listen only */
+        } else try {
             MediaSessionManager m = (MediaSessionManager) getSystemService(MEDIA_SESSION_SERVICE);
             List<MediaController> list = m.getActiveSessions(new ComponentName(this, MediaListener.class));
             ok = true;
@@ -284,7 +320,8 @@ public class MainActivity extends Activity implements GameView.Host {
 
     private void pushMedia() {
         if (view == null) return;
-        int flags = (extPlaying ? 1 : 0) | (access ? 2 : 0) | (ctl != null ? 4 : 0);
+        int flags = (extPlaying ? 1 : 0) | (access ? 2 : 0) | (ctl != null ? 4 : 0)
+                | (Build.VERSION.SDK_INT < 21 ? 8 : 0);   /* old Android: no titles, no "show titles" button */
         GameView.nativeMedia(flags, mediaLine);
     }
 
@@ -317,8 +354,7 @@ public class MainActivity extends Activity implements GameView.Host {
         } else if (am != null) {
             int code = a == 0 ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : a == 2 ? KeyEvent.KEYCODE_MEDIA_NEXT
                     : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
-            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
-            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+            sendMediaKey(code);
         }
         /* show the change at once; the next looks confirm it */
         extPlaying = a == 1 ? !extPlaying : true;
@@ -328,7 +364,22 @@ public class MainActivity extends Activity implements GameView.Host {
         pushMedia();
     }
 
+    private void sendMediaKey(int code) {
+        if (Build.VERSION.SDK_INT >= 19) {
+            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+            return;
+        }
+        /* Android 4.1-4.3: the old way, a media button broadcast */
+        for (int act = KeyEvent.ACTION_DOWN; act <= KeyEvent.ACTION_UP; act++) {
+            Intent i = new Intent(Intent.ACTION_MEDIA_BUTTON);
+            i.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(act, code));
+            sendOrderedBroadcast(i, null);
+        }
+    }
+
     private void askAccess() {
+        if (Build.VERSION.SDK_INT < 21) return;  /* titles need Android 5 */
         String flat = new ComponentName(this, MediaListener.class).flattenToString();
         if (Build.VERSION.SDK_INT >= 30) {
             try {
@@ -388,6 +439,13 @@ public class MainActivity extends Activity implements GameView.Host {
 
     @SuppressWarnings("deprecation")
     private void hideBars() {
+        if (Build.VERSION.SDK_INT < 19) {
+            /* Android 4.1-4.3 has no sticky immersive mode: hiding the nav bar there eats
+               the next touch, so just dim the buttons and keep the status bar away */
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LOW_PROFILE
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN);
+            return;
+        }
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION

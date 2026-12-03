@@ -5,10 +5,12 @@ plugins {
 android {
     namespace 'com.hatdagger.calmcombo'
     compileSdk 35
+    // NDK r23 is the last one that can build for Android 4.1 (API 16), e.g. the 2012 Nexus 7
+    ndkVersion '23.2.8568313'
 
     defaultConfig {
         applicationId 'com.hatdagger.calmcombo'
-        minSdk 24
+        minSdk 16
         targetSdk 34
         // every GitHub build gets a higher number, so a new APK installs over the old one
         versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
